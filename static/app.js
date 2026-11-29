@@ -48,7 +48,7 @@ const stages = [
 const state = {
   workspace: { demos: [], tools: {}, max_files: 30, max_file_bytes: 10485760 },
   runs: [], brief: "", files: [], demo: "", iterations: 3, model: true, checkpoint: false,
-  tournament: true, token_budget: 12000, latency_budget: 120, regression: "", pending: false, active: null, tab: "overview", chatId: "", chats: {}, chatPending: {},
+  tournament: true, token_budget: 12000, latency_budget: 120, regression: "", pending: false, active: null, tab: "overview", chatId: "", chats: {}, chatDrafts: {}, chatPending: {},
   session: null, blind: false, unseen_corpus: false, security_audit: false, minimum_confidence: "0", chatLanguage: "auto",
   reviewAnswers: {}, reviewEdits: {}, location: "build", runScreen: "", poll: null,
 };
@@ -459,7 +459,7 @@ function chatScreen() {
           ${state.chatPending[state.chatId] ? '<div class="message"><span class="spinner"></span> Checking sources…</div>' : ""}
           ${agent && messages.length === 0 && demo ? `<div class="empty"><div class="section-icon">${icon("sparkles")}</div><button class="btn small" data-value="${esc(demo.example)}" data-action="chat-example">${esc(demo.example)}</button></div>` : ""}
         </div>
-        <form class="chat-form" id="chat-form"><input type="text" name="question" id="chat-question" aria-label="Question" required maxlength="2000" placeholder="Ask about the supplied documents…" ${agent ? "" : "disabled"}>
+        <form class="chat-form" id="chat-form"><input type="text" name="question" id="chat-question" aria-label="Question" required maxlength="2000" value="${esc(state.chatDrafts[state.chatId] || "")}" placeholder="Ask about the supplied documents…" ${agent ? "" : "disabled"}>
           <button type="submit" class="btn primary" ${agent && !state.chatPending[state.chatId] ? "" : "disabled"}>${icon("send")} Send</button></form>
       </section>
     </div></div>`;
@@ -479,7 +479,7 @@ function clearSession() {
   cancelPoll();
   engineering.clear();
   Object.assign(state, {
-    active: null, runs: [], files: [], brief: "", demo: "", regression: "", chats: {}, chatId: "", chatPending: {},
+    active: null, runs: [], files: [], brief: "", demo: "", regression: "", chats: {}, chatId: "", chatDrafts: {}, chatPending: {},
     reviewAnswers: {}, reviewEdits: {}, location: "login", runScreen: "", tab: "overview",
     session: {required: true, authenticated: false},
   });
@@ -630,6 +630,7 @@ async function sendMessage(question) {
   state.chats[runId] ||= [];
   const messages = state.chats[runId];
   messages.push({ question });
+  delete state.chatDrafts[runId];
   state.chatPending[runId] = true;
   render();
   try {
@@ -685,7 +686,8 @@ document.addEventListener("input", (event) => {
   if (id === "brief") {
     state.brief = value;
     $("brief-count").textContent = `${value.length.toLocaleString()} / 4,000`;
-  } else if (id.startsWith("review-")) state.reviewAnswers[event.target.name] = value;
+  } else if (id === "chat-question") state.chatDrafts[state.chatId] = value;
+  else if (id.startsWith("review-")) state.reviewAnswers[event.target.name] = value;
   else if (id.startsWith("edit-")) state.reviewEdits[id.slice(5)] = value;
   else if (["token_budget", "latency_budget", "minimum_confidence"].includes(id)) state[id] = value;
 });
