@@ -2,13 +2,13 @@
 
 ForgeAI turns a short brief and a document collection into a runnable, tested question-answering agent. It identifies what the sources can support, builds an agent definition, generates evidence-based evaluations, and applies targeted repairs. Each build preserves the definition, test cases, scorecards, source citations, and unresolved gaps.
 
-[Live reviewer app](https://forgeai-reviewer.onrender.com/) · [Sample documents and test questions](demos/SAMPLE_GUIDE.md) · [Verification and evidence](docs/verification.md) · [Docker and Render deployment](docs/deployment.md) · [Recorded walkthrough](https://raw.githubusercontent.com/SrijanSingh2006/Ocean-AI-Assignment-ForgeAI/5c3e9954980dc7294620d44df8ec7b36b08bb196/ForgeAI-Studio-Demo.mp4)
+[Live Agent Factory](https://forgeai-reviewer.onrender.com/?release=factory#build) · [Reviewer dashboard](https://forgeai-reviewer.onrender.com/#dashboard) · [Sample documents and test questions](demos/SAMPLE_GUIDE.md) · [Verification and evidence](docs/verification.md) · [Docker and Render deployment](docs/deployment.md) · [Recorded walkthrough](https://raw.githubusercontent.com/SrijanSingh2006/Ocean-AI-Assignment-ForgeAI/5c3e9954980dc7294620d44df8ec7b36b08bb196/ForgeAI-Studio-Demo.mp4)
 
-![ForgeAI Studio factory in dark mode](docs/screenshots/factory-dark.jpg)
+![Agent Factory on Render with the People Operations sample loaded](docs/screenshots/reviewer-factory.jpg)
 
 ## Review the live app
 
-The Render link opens the reviewer dashboard without sign-in. Its totals and scores come from the recorded evaluations of the four sample agents. Choose **Agent factory**, load a bundled project, and select **Build sample agent** to run the factory on its fictional sources. **Run history** lists recent sample builds alongside the recorded runs. From a report, **Open chat** lets you ask a question and inspect its original citation, and **Export agent** downloads the agent and its sources.
+The live Agent Factory link opens the build screen without sign-in. Load **People Operations**, **Marine Procurement**, **Warehouse Tools**, or **Revised People Operations** and select **Build sample agent** to run the factory on its fictional sources. **Run history** lists recent sample builds alongside the recorded runs. From a report, **Open chat** lets you ask a question and inspect its original citation, and **Export agent** downloads the agent and its sources. The **Dashboard** summarizes recorded evaluations for the four samples.
 
 For custom briefs, uploads, approvals and release management, run Studio locally or use an authenticated owner deployment. Model-assisted builds and broader translation coverage use configured model endpoints. Live weather requires a network-enabled workspace. [Deployment profiles](docs/deployment.md)
 
@@ -57,7 +57,7 @@ The fictional sources, sample artifacts, and expected checks are part of the rep
 ~~~mermaid
 flowchart TB
     subgraph Access["Clients and access"]
-        Guest["Public browser · sample reports, chat and export"]
+        Guest["Public browser · sample builds, reports, chat and export"]
         Staff["Signed-in Studio · admin, reviewer and user roles"]
         CLI["Local Python CLI"]
         API["FastAPI · request validation, sessions, roles, source access"]
@@ -205,6 +205,7 @@ Use `--interview` for terminal clarification, `--no-model` for deterministic bui
 | --- | --- |
 | `/api/session`, `/api/workspace`, `/api/health` | Authentication, available samples and tools, and process health |
 | `POST /api/runs`, `GET /api/runs/{id}`, `POST /api/runs/{id}/approve` | Start a build, poll or read its report, and submit requirements review |
+| `POST /api/sample-builds` | Build and evaluate a bundled project in the public reviewer workspace |
 | `POST /api/chat` | Send `run_id`, `question` and optional `language` to the selected agent |
 | `/api/runs/{id}/artifact/{name}`, `/download`, `/deployment` | Read a report artifact, download a run, or export a standalone agent |
 | `/api/runs/{id}/conflicts`, `/traces`, `/feedback`, `/impact`, `/releases` | Engineering workflow routes scoped to the run and signed-in permissions |
@@ -224,11 +225,13 @@ node --check static/theme.js
 
 The suite covers the factory, citations, OCR, feedback, releases, downloads and workspace isolation. The recorded unseen-corpus audit ran an aquarium brief through Qwen and passed 24 development and 8 holdout cases. Those scores describe the tested inputs. [Test evidence and current limitations](docs/verification.md)
 
-| Light theme | Tamil chat with original source citation |
+| Reviewer dashboard on Render | Tamil answer on Render |
 | --- | --- |
-| ![Studio build form in light mode](docs/screenshots/factory-light.jpg) | ![Tamil answer and English PDF evidence](docs/screenshots/reviewer-tamil-chat.jpg) |
+| ![Reviewer dashboard on Render with Agent Factory in the sidebar](docs/screenshots/reviewer-home.jpg) | ![Tamil answer with its original English PDF citation](docs/screenshots/reviewer-tamil-chat.jpg) |
 
-[Reviewer dashboard](docs/screenshots/reviewer-home.jpg) · [Language evaluation](docs/screenshots/reviewer-language-evaluation.jpg) · [Blind evaluation](docs/screenshots/blind-results.jpg) · [Execution trace](docs/screenshots/execution-trace.jpg) · [Desktop dashboard](docs/screenshots/dashboard.jpg) · [Mobile dashboard](docs/screenshots/dashboard-mobile.jpg)
+The public report shows the recorded language checks. [Language evaluation on Render](docs/screenshots/reviewer-language-evaluation.jpg)
+
+Local Studio screenshots show both themes and the engineering workflow. [Light factory](docs/screenshots/factory-light.jpg) · [Dark factory](docs/screenshots/factory-dark.jpg) · [Blind evaluation](docs/screenshots/blind-results.jpg) · [Execution trace](docs/screenshots/execution-trace.jpg) · [Desktop dashboard](docs/screenshots/dashboard.jpg) · [Mobile dashboard](docs/screenshots/dashboard-mobile.jpg)
 
 ## Repository layout
 

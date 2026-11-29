@@ -27,13 +27,13 @@ The checks below document measured behavior for the application and its fictiona
 
 | Check | Result |
 | --- | --- |
-| Python regression and integration tests | 41 passed. Includes reviewer metrics, auth boundaries, grounded judging, OCR, feedback, releases and snapshot integrity. |
+| Python regression and integration tests | 42 passed. Includes public sample builds, reviewer metrics, access boundaries, grounded judging, OCR, feedback, releases and snapshot integrity. |
 | Unseen corpus | A fresh aquarium document collection passed 24/24 development and 8/8 holdout cases. Qwen completed 14 calls. |
 | Multilingual reviewer replay | With NLLB and E5 configured, 19 cases passed across English, Hindi, Tamil, Romanized questions and script-English mixes. |
 | English PDF upload | Eight questions passed across two policies and four forms of input. Responses retained the same source PDF page. |
 | Browser | Validated build and review screens, light and dark themes, mobile navigation, blind evaluation, chat and original citations, feedback, trace viewing, and export. |
 | Docker | Verified sample access, the platform port, protected owner builds, ZIP export, and workspace persistence across restart. |
-| Public Render service | Verified all four sample reports and agent exports without sign-in, English, Hindi and Tamil cited replies, procurement refusal, download integrity, and restricted writes. Chromium verified the report tabs, language filter, citation expansion, theme persistence and mobile menu. [Live reviewer app](https://forgeai-reviewer.onrender.com/) |
+| Public Render service | Verified a fresh People Operations build, all four recorded reports, agent exports without sign-in, English, Hindi and Tamil cited replies, procurement refusal, download integrity, and restricted writes. Chromium verified Agent Factory navigation, report tabs, language filtering, citation expansion, theme persistence and the mobile menu. [Live Agent Factory](https://forgeai-reviewer.onrender.com/?release=factory#build) |
 | Runtime tools | Verified CSV lookup, arithmetic and the host date on Render. Open-Meteo returned live weather in a network-enabled workspace. The public tool registry explains the network requirement. |
 
 [Unseen-corpus evidence](evidence/unseen-audit.json) · [Multilingual results](../demos/people-ops/artifacts/multilingual_results.json) · [Chart fixture](evidence/Regional%20Shipments.pdf) · [Chart results](evidence/figures-live.json) · [Model comparison evidence](evidence/model-live.json) · [UI screenshots](screenshots/)

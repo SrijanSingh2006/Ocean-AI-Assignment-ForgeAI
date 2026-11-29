@@ -4,7 +4,7 @@
 
 The public reviewer profile serves four bundled fictional projects, their recorded evaluations, live cited chat and agent ZIPs. Agent Factory can rebuild those projects without sign-in. It runs one sample build at a time in document mode, with a 15-second active budget, and retains the eight most recent sample builds in separate storage. The owner profile adds custom briefs, authenticated uploads, requirements review, feedback and release management. A single Docker service serves both its static frontend and FastAPI endpoints from the same origin.
 
-The reviewer service is deployed on Render's free plan. It opens to a dashboard of recorded sample evaluations without sign-in. The first request after inactivity can take longer while the service starts. [Live reviewer app](https://forgeai-reviewer.onrender.com/)
+The reviewer service is deployed on Render's free plan. Reviewers can go directly to Agent Factory or open the dashboard of recorded sample evaluations without sign-in. The first request after inactivity can take longer while the service starts. [Live Agent Factory](https://forgeai-reviewer.onrender.com/?release=factory#build) · [Reviewer dashboard](https://forgeai-reviewer.onrender.com/#dashboard)
 
 The **Reviewer demo** sidebar badge indicates sample builds and cited chat are available. Render's reviewer deployment uses rule-based retrieval from the bundled sources. The owner view reports the optional model connection separately.
 
