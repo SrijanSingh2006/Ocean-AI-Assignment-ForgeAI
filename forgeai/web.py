@@ -297,7 +297,7 @@ def current_state(run_id):
 
 @app.get("/", include_in_schema=False)
 def homepage():
-    return FileResponse(ROOT / "static" / "index.html")
+    return FileResponse(ROOT / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/project-download", include_in_schema=False)
