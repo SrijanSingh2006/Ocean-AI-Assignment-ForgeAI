@@ -2,7 +2,7 @@
 
 ForgeAI turns a short brief and a document collection into a runnable, tested question-answering agent. It identifies what the sources can support, builds an agent definition, generates evidence-based evaluations, and applies targeted repairs. Each build preserves the definition, test cases, scorecards, source citations, and unresolved gaps.
 
-[Live Agent Factory](https://forgeai-reviewer.onrender.com/?release=factory#build) · [Reviewer dashboard](https://forgeai-reviewer.onrender.com/#dashboard) · [Sample documents and test questions](demos/SAMPLE_GUIDE.md) · [Verification and evidence](docs/verification.md) · [Docker and Render deployment](docs/deployment.md) · [Recorded walkthrough (current UI, 6:04)](https://raw.githubusercontent.com/SrijanSingh2006/Ocean-AI-Assignment-ForgeAI/fc68269518699bb3efd27ed7e21cebbab8254442/ForgeAI-Studio-Demo.mp4)
+[Live Agent Factory](https://forgeai-reviewer.onrender.com/?release=factory#build) · [Reviewer dashboard](https://forgeai-reviewer.onrender.com/#dashboard) · [Sample documents and test questions](demos/SAMPLE_GUIDE.md) · [Verification and evidence](docs/verification.md) · [Docker and Render deployment](docs/deployment.md) · [Recorded walkthrough](https://raw.githubusercontent.com/SrijanSingh2006/Ocean-AI-Assignment-ForgeAI/fc68269518699bb3efd27ed7e21cebbab8254442/ForgeAI-Studio-Demo.mp4)
 
 ![Agent Factory on Render with the People Operations sample loaded](docs/screenshots/reviewer-factory.jpg)
 
@@ -255,12 +255,34 @@ flowchart LR
     Proxy -->|PORT| App["Uvicorn · static assets and FastAPI"]
     Image --> App
     App --> Samples[("Bundled sample sources and reports")]
+    App -->|Public sample builds| ReviewerRuns[("Temporary reviewer run files")]
     App -->|Authenticated owner profile| Volume[("Persistent /data · run files and SQLite")]
     Secrets["Platform secrets · auth and provider settings"] --> App
     App -.->|When configured| Providers["Private or external model endpoints"]
 ~~~
 
 ### Build, score, and repair
+
+~~~mermaid
+flowchart TD
+    Inputs["Agent brief and source documents"] --> Intake["Index sources and check topic coverage"]
+    Intake --> Review{"Requirements review enabled?"}
+    Review -->|Yes| Approve["Review gaps, edit scope, and approve"]
+    Review -->|No| Define["Generate definition and select tools"]
+    Approve --> Define
+    Define --> Cases["Generate development cases and optional holdout"]
+    Cases --> Baseline["Score baseline on the development cases"]
+    Baseline --> Tournament["If enabled, compare prompts on the same cases"]
+    Tournament --> Repair{"Applicable repair, time, and iterations left?"}
+    Repair -->|Yes| Score["Propose a targeted patch and rerun the development cases"]
+    Score --> Improve{"More cases passed?"}
+    Improve -->|Yes| Keep["Keep the improved definition"]
+    Keep --> Repair
+    Improve -->|No| Final["Keep the best completed definition and scorecard"]
+    Repair -->|No| Final
+    Final --> Checks["Run enabled holdout, regression, conformance, and manual baseline checks"]
+    Checks --> Report["Save the report, definition, and evidence"]
+~~~
 
 - **Ingestion** preserves file names, page, paragraph or row locators, and normalized passage text. The default index uses 135-word windows with 24 words of overlap. CSV rows stay intact. Optional OCR and labeled bar-chart extraction add provenance for supported visual sources.
 - **Groundability** means the requested topic has supporting source evidence or a permitted tool. Intake uses lexical coverage and a distinct semantic match when embeddings are configured. Unsupported topics appear in the requirements and carry into the refusal policy.
@@ -295,6 +317,18 @@ sequenceDiagram
 BM25 uses term overlap, rarity, and document length to rank passages. The optional multilingual E5 index can compare queries across scripts. Replies use matching aligned sample text or a verified translation when configured. Numeric values, identifiers, and supported policy qualifiers are checked, and original source quotes remain available.
 
 The registry offers CSV lookup, a calculator, the host date, and Open-Meteo weather. The factory selects tools from the brief and available sources. The public reviewer profile runs without outbound tool requests. The owner profile can exercise live weather.
+
+### Release approval and rollback
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> Pending: Create snapshot from a completed run
+    Pending --> Approved: Approve the snapshot
+    Approved --> Active: Activate or roll back to this version
+    Active --> Approved: Switch to another approved version
+~~~
+
+A snapshot stores the definition, sources, index, and evaluation artifacts. Chat loads the active snapshot for the agent and verifies its fingerprints. Activation and rollback select a version in SQLite and record the actor, time, and previous version in the release history.
 
 ## Technology stack
 
