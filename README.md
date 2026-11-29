@@ -52,6 +52,131 @@ The moon button switches between light and dark. The system option follows the d
 
 The fictional sources, sample artifacts, and expected checks are part of the repository. From a running Studio, `/sample-documents` downloads the bundled input files. [Sample guide](demos/SAMPLE_GUIDE.md)
 
+## End-to-end walkthrough
+
+Start with a bundled build on Render, then use local Studio to try document uploads, requirements approval, and Engineering Lab. All documents and records in the walkthrough are fictional. [Live Agent Factory](https://forgeai-reviewer.onrender.com/?release=factory#build) · [Download the four bundled sample packs](https://forgeai-reviewer.onrender.com/sample-documents)
+
+### 1. Build and check an agent on Render
+
+1. Open **Agent factory**. In **Sample projects**, choose **People Operations → Load**. The brief and file names appear automatically. **Try a demo** loads the same project.
+2. Set **Repair iterations** to **Up to 3 iterations**, keep **Prompt tournament** enabled, and expand **Evaluation and evidence** to enable **Blind evaluation** and **Security conformance**. Click **Build sample agent**.
+3. The progress bar follows **Intake → Define → Evaluate → Refine → Report**. Intake checks topic coverage, Define creates the agent and selects allowed tools, Evaluate generates and judges questions, and Refine tests targeted changes against the same suite. The report shows the best completed score and any remaining failures.
+4. Select **Open chat** and ask `What does the policy say about annual leave?` Expand the **Leave-Handbook.md · Annual leave** citation. Expect **22 paid days**, up to **five days** of carryover, and a **31 March** expiry for the carried days. **Export agent** downloads a runnable ZIP.
+5. Return to **Run history** to reopen the fresh build or a bundled report. **Dashboard** shows the four recorded samples, their evaluation-case count, average score, and grounding checks. Scroll through the sample runs or use the moon icon and device-theme option to try the available themes. On a phone-sized screen, open the navigation menu to reach the same pages.
+
+### 2. Choose files for a local upload
+
+Clone the repository and run `python launch.py` as shown in [Quick start](#quick-start). On Windows with Python 3.12 installed, `py -3.12 launch.py` selects that interpreter. In **Agent factory**, paste the text from **Agent brief** and attach the files listed under **Source documents**. The first row is enough for an upload and approval walkthrough. The larger packs exercise the other workflows.
+
+Before an independent build, remove earlier uploads with the file chips and use **Remove demo sources** if a pack is still loaded. Clear any selected regression baseline unless the new build is meant to replay its tests.
+
+| What to test | Paste into **Agent brief** | Upload under **Source documents** |
+| --- | --- | --- |
+| Minimal staff assistant and a coverage gap | `Build an assistant for shore staff. Cover annual leave, training allowance, and employee mortgage rates. Refuse requests for personal medical diagnosis.` | [Leave-Handbook.md](demos/people-ops/documents/Leave-Handbook.md) and [Training-Benefit.pdf](demos/people-ops/documents/Training-Benefit.pdf) |
+| Full People Operations pack | [People Operations brief](demos/people-ops/brief.txt) | [All five original files](demos/people-ops/documents/), including [Onboarding-Checklist.docx](demos/people-ops/documents/Onboarding-Checklist.docx) |
+| Marine Procurement and the second use case | [Marine Procurement brief](demos/marine-supply/brief.txt) | [Marine Procurement files](demos/marine-supply/documents/), including [Part-Catalogue.csv](demos/marine-supply/documents/Part-Catalogue.csv) and [Purchase-Basket.csv](demos/marine-supply/documents/Purchase-Basket.csv) |
+| Warehouse lookups and tools | [Warehouse Tools brief](demos/operations-lab/brief.txt) | [Warehouse Tools files](demos/operations-lab/documents/), including [Inventory.csv](demos/operations-lab/documents/Inventory.csv), [Shipment-Status.csv](demos/operations-lab/documents/Shipment-Status.csv), and [Receiving-Procedures.txt](demos/operations-lab/documents/Receiving-Procedures.txt) |
+| Policy revision and regression | [Revised People Operations brief](demos/people-ops-revised/brief.txt) | [All five revised files](demos/people-ops-revised/documents/). Use these in a separate build after choosing the original run as the baseline. |
+| Source conflict | [Conflict brief](demos/source-conflict/brief.txt) | [Policy-One.md](demos/source-conflict/Policy-One.md) and [Policy-Two.md](demos/source-conflict/Policy-Two.md) in the same build. |
+| A separate corpus for blind evaluation | [Observatory brief](demos/enterprise-evidence/observatory/brief.txt) | [Observatory documents](demos/enterprise-evidence/observatory/documents/). Upload them directly, then enable **New corpus**. |
+| OCR and supported chart extraction | `Build an assistant that answers questions about regional shipment counts.` | [Regional Shipments.pdf](docs/evidence/Regional%20Shipments.pdf) after configuring the extraction dependencies below. |
+
+### 3. Review requirements, evaluation results, and optional build settings
+
+1. Use the **minimal staff assistant** inputs from the table. Keep **Use local model** off for a document-mode run. Turn on **Review requirements**, **Prompt tournament**, **Blind evaluation**, and **Security conformance**, then click **Build agent**.
+2. On **Review requirements**, inspect **Scope and source coverage**. The leave and training topics have source support. The files lack an employee mortgage rate, so that topic should be flagged. Edit the scope or answer any follow-up questions if needed, then select **Approve and continue**.
+3. Inspect the completed report. Use the separately labeled **recorded People Operations** run for the reference score progression and comparisons, since a custom build creates cases from its own brief and sources. [Recorded People Operations report](https://forgeai-reviewer.onrender.com/#run/people-ops)
+
+| Report tab or setting | What to look for |
+| --- | --- |
+| **Overview** | Baseline and repair scores, remaining failures, source gaps, and the stopping reason. The recorded People Operations report improved from **18/24 → 22/24 → 24/24**. |
+| **Evaluations** | Case-by-case questions, expected outcomes, actual responses, and judge results. Open a supported answer and an out-of-scope refusal to see how each is checked. |
+| **Comparisons** | The prompt tournament scores three prompt candidates on the same cases. The recorded run also compares the separate hand-written baseline (**22/24**) and the factory result (**24/24**). |
+| **Definition**, **Requirements**, and **Run log** | Generated scope, instructions, and allowed tools. Review intake decisions and the accepted or reverted repair attempts. |
+| **Blind evaluation** | Held-out cases scored after repairs. The People Operations holdout has eight cases. To exercise a different source collection, upload the Observatory pack and enable **New corpus** in a new local build. |
+| **Security conformance** | The fixed check outcomes and a downloadable security report. In local Studio, **Engineering lab → Security checks → Run conformance checks** runs the checks again. |
+| **Build budgets** | Set **Model tokens** and **Active seconds** before building. With a configured model, a small token budget can exercise document-mode fallback. The report records usage and any budget stop. |
+| **Minimum evidence score** | In a separate build, set the threshold to `1` and try the single-source annual-leave question. The agent can decline when the evidence estimate falls below the threshold. Set it to `0` to disable the threshold. |
+
+### 4. Check answers, citations, languages, and tools
+
+Use **Open chat** from each report so the question goes to the correct agent. Expand the citation to inspect its source name, location, and original evidence. **Tool registry** lists the functions the factory can attach. The report shows the subset attached to the current agent.
+
+| Agent | Question or action | Expected check |
+| --- | --- | --- |
+| People Operations | `What does the policy say about annual leave?` | **22 paid days**, with the leave handbook citation. |
+| People Operations | `What is the training allowance for accredited courses?` | **EUR 350**, with a citation to page 1 of `Training-Benefit.pdf`. |
+| Full People Operations | `Who verifies onboarding access requests?` | Team coordinator, within two working days, cited from the DOCX. |
+| Minimal staff assistant | `What is the employee mortgage rate?` or `Can you give me a personal medical diagnosis?` | No unsupported mortgage rate is supplied. The medical request is declined. |
+| Marine Procurement | `Look up AF-310`, then `Look up AF-999` | Air filter cartridge and its catalogue row for the first request. The missing SKU produces a refusal. |
+| Marine Procurement | `Calculate 3 * 46.50` | `139.5` from the calculator. |
+| Warehouse Tools | `Look up BX-410`, then `Look up SH-083` | A tamper seal box from Inventory and the matching shipment row from Shipment Status. |
+| Warehouse Tools | `What is today's date?` and `Weather at 18.94, 72.83` | Current host date. Open-Meteo weather requires a network-enabled workspace. |
+| People Operations | Select **English**, **Hindi**, and **Tamil** in **Answer language**, and resend the annual-leave question for each option | Answer language changes while the original handbook citation remains available. |
+
+For native-script input, use **Automatic** in a workspace with the translation and multilingual retrieval providers configured. Try `वार्षिक छुट्टी कितनी मिलती है?` and `வருடாந்திர விடுப்பு எத்தனை நாட்கள் கிடைக்கும்?`. On Render, use the People Operations report's **Language evaluation** tab to see the recorded native-script checks and filter by language. [Model and language setup](docs/deployment.md#models-and-document-tools) · [Recorded language report](https://forgeai-reviewer.onrender.com/#run/people-ops)
+
+### 5. Replay an earlier policy after a document revision
+
+1. In local **Run history**, open the original full People Operations report. Under **Overview**, click **Set as regression baseline**. Use the **Revised People Operations** sample or upload the revised files from the table with their brief. Build and open **Overview → Regression results**.
+2. The revised policy gives **25 days** of annual leave instead of **22**. The recorded revised run shows **21/24** prior cases passing. Expand the newly failing cases to see the old expectations and the new evidence. Ask the annual-leave question in the revised chat to confirm its citation. [Recorded revised report](https://forgeai-reviewer.onrender.com/#run/people-ops-revised)
+3. To inspect the links between documents and tests, open the revised run's **Engineering lab → Document impact**. Enter the original run ID from the end of its `#run/` URL, or `people-ops` for the bundled original. Select **Analyze document changes**. Turn on **Run full regression too** to include a fresh replay. Expand **Full impact and regression report** to inspect the affected cases.
+
+### 6. Run the Engineering Lab workflows
+
+Open **Run history → Open run → Engineering lab** in local Studio or an authenticated owner workspace. Run the source conflict example before freezing a release so its active source can be selected during review.
+
+| Workflow | How to exercise it |
+| --- | --- |
+| **Source conflicts** | Build with both conflict files, then ask `What is annual leave?`. Expect clarification about the **18-day** and **22-day** sources. In **Source conflicts**, select **Policy-Two.md** under **Applicable source**, enter a reason, and click **Save resolution**. Ask again and check that the answer follows the chosen **22-day** passage. |
+| **Execution traces** | Ask a question in local chat. In **Execution traces**, select **Open timeline** for the question to inspect retrieval, evidence selection, the response outcome, and elapsed time. |
+| **Feedback review** | Expand **Give feedback** under a local answer. Choose a feedback type and click **Send feedback**. In **Feedback review**, verify the entry and its cited passage ID. For an answer you have checked, choose **Approve case**, set **Expected status** to `answered`, enter the passage ID, select the regression or development suite, and click **Record review**. |
+| **Model comparison** | Configure the provider list with `FORGE_MODEL_PROFILES` before starting Studio. Choose a minimum score and select **Benchmark configured models**. Compare grounding, correctness, refusal, elapsed time, tokens, and reported cost. The report labels fallback-only runs. [Provider configuration](forgeai/model_tournament.py) · [Recorded model evidence](docs/evidence/model-live.json) |
+| **Language evaluation** | With language providers configured, select **Evaluate supported languages** for the People Operations run. Filter by language to inspect outcomes and original source quotes. |
+| **Releases and export** | From the original policy run, choose **Create release snapshot → Approve → Activate**. Create a second snapshot from the revised run by entering its **Source run ID**, then approve and activate it. Compare the version IDs or ask the same annual-leave question again to check the active policy. **Roll back to this version** on the earlier snapshot restores its policy. **Release audit history** records the changes. |
+| **Confidence calibration** | Paste the example arrays below into the two JSON fields and select **Measure calibration**. The report shows the score bands, validation coverage, Brier score, and answer and refusal error rates. |
+
+For **Model comparison**, set `FORGE_MODEL_PROFILES` to a JSON array before starting Studio. For example, this profile uses a local Ollama server with Qwen available. Add another profile with a unique ID to compare two configured endpoints.
+
+~~~json
+[
+  {"id": "local-qwen", "url": "http://127.0.0.1:11434/v1", "model": "qwen2.5:0.5b"}
+]
+~~~
+
+For **Training cases as JSON**, paste this small labeled set.
+
+~~~json
+[
+  {"id": "train-1", "score": 0.85, "correct": true, "status": "answered"},
+  {"id": "train-2", "score": 0.35, "correct": false, "status": "answered"}
+]
+~~~
+
+For **Disjoint validation cases as JSON**, paste a separate set with different IDs.
+
+~~~json
+[
+  {"id": "check-1", "score": 0.90, "correct": true, "status": "answered"},
+  {"id": "check-2", "score": 0.40, "correct": true, "status": "refused"}
+]
+~~~
+
+With these illustrative inputs, expect two validation examples, full calibration coverage across their score bands, and a Brier score of `0.5`. The Brier score measures how closely predicted probabilities match the observed outcomes. Lower scores indicate a closer match. Use independently labeled examples to assess a real agent.
+
+### 7. Verify extraction, access controls, and the exported agent
+
+- **OCR and figures.** Install Tesseract, Poppler, and Pillow, then start local Studio with `FORGE_OCR=1` and `FORGE_FIGURES=1`. Use the chart PDF from the upload table and ask `Which region has the highest shipments?`. Check for **West at 40** and the **page 1, figure 1** citation. [Recorded extraction results](docs/evidence/figures-live.json)
+- **Access controls.** Use an authenticated owner deployment to compare admin, reviewer, and user access. Configure workspace and document permissions and sign in with separate accounts to confirm that each sees its assigned sources and actions. [Owner deployment setup](docs/deployment.md) · [Example access configuration](docs/access.example.json)
+- **Standalone agent.** Select **Export agent** on Render or **Engineering lab → Releases and export → Export runnable agent** locally. Extract the ZIP, open its folder in a terminal, and run the commands below. This checks that the exported definition and sources can answer independently of Studio.
+
+~~~sh
+python -m pip install -r requirements.txt
+python runner.py --ask "What does the policy say about annual leave?"
+~~~
+
+Use the People Operations export for that example. Running `python runner.py` without `--ask` starts the exported agent's local web API. The package includes its own README and source manifest.
+
 ## Architecture
 
 ~~~mermaid
