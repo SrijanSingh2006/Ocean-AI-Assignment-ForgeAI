@@ -2,11 +2,11 @@
 
 ## Deployment profiles
 
-The public reviewer profile serves the four bundled fictional runs, their evaluation reports, live cited chat and agent ZIPs. The owner profile adds authenticated uploads, agent builds, requirements review, feedback and release management. A single Docker service serves both its static frontend and FastAPI endpoints from the same origin.
+The public reviewer profile serves four bundled fictional projects, their recorded evaluations, live cited chat and agent ZIPs. Agent Factory can rebuild those projects without sign-in. It runs one sample build at a time in document mode, with a 15-second active budget, and retains the eight most recent sample builds in separate storage. The owner profile adds custom briefs, authenticated uploads, requirements review, feedback and release management. A single Docker service serves both its static frontend and FastAPI endpoints from the same origin.
 
 The reviewer service is deployed on Render's free plan. It opens to a dashboard of recorded sample evaluations without sign-in. The first request after inactivity can take longer while the service starts. [Live reviewer app](https://forgeai-reviewer.onrender.com/)
 
-The **Reviewer demo** sidebar badge indicates cited sample answers are available. Render's reviewer deployment uses rule-based retrieval from the bundled sources. The owner view reports the optional model connection separately.
+The **Reviewer demo** sidebar badge indicates sample builds and cited chat are available. Render's reviewer deployment uses rule-based retrieval from the bundled sources. The owner view reports the optional model connection separately.
 
 ## Docker
 
@@ -37,7 +37,7 @@ The mounted files must be readable by the container user. The image requires aut
 
 1. In Render, create a **Blueprint** and connect the ForgeAI GitHub repository from an authorized account.
 2. Select `enterprise/incremental-upgrade` and apply `render.yaml`. Wait for the service to become healthy.
-3. Open the assigned HTTPS URL in a fresh browser. Open People Operations, try cited chat, download an agent, and check that only the published runs are visible.
+3. Open the assigned HTTPS URL in a fresh browser. Load People Operations in Agent Factory, build it, try cited chat, and download the agent. Check that the reviewer workspace displays only runs from the bundled samples.
 
 Render's free web services can sleep after inactivity and use ephemeral storage. The base image runs deterministic retrieval and includes aligned translations for the bundled policy evidence. Configure translation and embedding endpoints for broader Hindi and Tamil question coverage. Recorded multilingual reports remain visible in either profile. To provision a Render owner instance, use a separate Docker service with the authentication secret, a persistent disk mounted at `/data`, and enough resources for the chosen model providers. Managed multi-instance session storage and PostgreSQL require application changes. [Render Blueprint reference](https://render.com/docs/blueprint-spec) · [Render free tier](https://render.com/docs/free)
 

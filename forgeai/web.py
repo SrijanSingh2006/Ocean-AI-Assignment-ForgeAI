@@ -62,6 +62,27 @@ class Login(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class SampleBuild(BaseModel, extra="forbid"):
+    demo: str = Field(max_length=40)
+    iterations: int = Field(default=3, ge=0, le=3)
+    tournament: bool = True
+    blind: bool = False
+    security_audit: bool = False
+    minimum_confidence: float = Field(default=0, ge=0, le=1)
+
+
+def workspace_runs():
+    return RUNS / ".reviewer-samples" if REVIEW_DEMO else RUNS
+
+
+def sample_build_ids():
+    directory = workspace_runs()
+    if not directory.is_dir():
+        return ()
+    return tuple(path.name for path in directory.iterdir()
+                 if re.fullmatch(r"[0-9a-f]{12}", path.name) and (path / "status.json").is_file())
+
+
 def source_names(folder):
     return [item.relative_to(folder).as_posix() for item in folder.rglob("*") if item.is_file()]
 
@@ -74,7 +95,7 @@ def can_access(principal, run_id):
     else:
         if not re.fullmatch(r"[0-9a-f]{12}", run_id):
             return False
-        root = RUNS / run_id
+        root = workspace_runs() / run_id
         try:
             metadata = read_json(root / "status.json")
         except (OSError, ValueError):
@@ -96,11 +117,12 @@ def require_run(request, run_id):
 async def authorize(request, call_next):
     path = request.url.path.rstrip("/")
     if REVIEW_DEMO:
-        if not reviewer.permits(request.method, path, RUN_ROUTE.fullmatch(path), DEMOS):
+        samples = DEMOS.keys() | set(sample_build_ids())
+        if not reviewer.permits(request.method, path, RUN_ROUTE.fullmatch(path), samples):
             return JSONResponse({"detail": "Only published sample workflows are available."}, status_code=403)
-        request.state.principal = reviewer.principal(DEMOS)
+        request.state.principal = reviewer.principal(samples)
         if request.method == "POST" and len(await request.body()) > 8192:
-            return JSONResponse({"detail": "The question is too large."}, status_code=413)
+            return JSONResponse({"detail": "The request is too large."}, status_code=413)
         return await call_next(request)
     try:
         principal = privacy.current(request.cookies.get(privacy.COOKIE))
@@ -198,7 +220,7 @@ def run_paths(run_id):
         return root / "artifacts", root / "documents"
     if not re.fullmatch(r"[0-9a-f]{12}", run_id):
         raise HTTPException(404, "Run not found")
-    root = RUNS / run_id
+    root = workspace_runs() / run_id
     if not root.is_dir():
         raise HTTPException(404, "Run not found")
     return root / "artifacts", root / "documents"
@@ -215,7 +237,7 @@ def update(run_id, **fields):
     with LOCK:
         job = JOBS[run_id]
         job["meta"].update(fields)
-        write_json(RUNS / run_id / "status.json", job["meta"])
+        write_json(workspace_runs() / run_id / "status.json", job["meta"])
 
 
 def manage_run(run_id, brief, iterations, with_model, checkpoint, previous, manual, tournament, token_budget,
@@ -264,7 +286,7 @@ def current_state(run_id):
     with LOCK:
         if run_id in JOBS:
             return dict(JOBS[run_id]["meta"])
-    path = RUNS / run_id / "status.json"
+    path = workspace_runs() / run_id / "status.json"
     if not path.exists():
         raise HTTPException(404, "Run state unavailable")
     state = read_json(path)
@@ -333,7 +355,11 @@ def workspace():
 @app.get("/api/runs")
 def runs(request: Request):
     entries = [current_state(key) for key in DEMOS if (demo_root(key) / "artifacts" / "run.json").is_file()]
-    if not REVIEW_DEMO and RUNS.exists():
+    if REVIEW_DEMO:
+        with LOCK:
+            recent_samples = [current_state(run_id) for run_id in sample_build_ids()]
+        entries = sorted(recent_samples, key=lambda item: item["created"], reverse=True) + entries
+    elif RUNS.exists():
         own = []
         for item in RUNS.iterdir():
             if (item / "status.json").is_file():
@@ -341,6 +367,57 @@ def runs(request: Request):
         entries = sorted(own, key=lambda item: item["created"], reverse=True) + entries
     principal = request.state.principal
     return entries if principal is privacy.LOCAL else [entry for entry in entries if can_access(principal, entry["id"])]
+
+
+def enqueue_run(run_id, name, principal, **build):
+    meta = {"id": run_id, "workspace": principal.workspace, "owner": principal.name, "status": "queued",
+            "stage": "intake", "detail": "Waiting for the factory", "name": name, "created": now(), "demo": False}
+    with LOCK:
+        write_json(workspace_runs() / run_id / "status.json", meta)
+        JOBS[run_id] = {"meta": meta, "event": threading.Event(), "review_submission": {}}
+        try:
+            future = QUEUE.submit(manage_run, run_id, **build)
+        except RuntimeError:
+            JOBS.pop(run_id)
+            raise
+        return dict(meta), future
+
+
+@app.post("/api/sample-builds", status_code=202)
+def launch_sample(request: Request, settings: SampleBuild):
+    if not REVIEW_DEMO:
+        raise HTTPException(404, "Sample builds are available in the reviewer workspace.")
+    sample = DEMOS.get(settings.demo)
+    if not sample:
+        raise HTTPException(422, "Choose a bundled sample project.")
+    if not reviewer.BUILD_SLOT.acquire(blocking=False):
+        raise HTTPException(429, "A sample build is already running. Try again in a moment.")
+    run_id = uuid.uuid4().hex[:12]
+    directory = workspace_runs()
+    root = directory / run_id
+    source = demo_root(settings.demo)
+    try:
+        with LOCK:
+            stored = sorted((directory / key for key in sample_build_ids()), key=lambda path: path.stat().st_mtime)
+            for expired in stored[:max(0, len(stored) - reviewer.BUILD_LIMIT + 1)]:
+                shutil.rmtree(expired)
+            shutil.copytree(source / "documents", root / "documents")
+        manual_path = source / "manual-baseline.json"
+        regression = sample.get("regression")
+        previous = read_json(completed(regression)[0] / "run.json") if regression else {}
+        state, future = enqueue_run(
+            run_id, sample["name"], request.state.principal, brief=(source / "brief.txt").read_text().strip(),
+            iterations=settings.iterations, with_model=False, checkpoint=False, previous=previous,
+            manual=read_json(manual_path) if manual_path.is_file() else None, tournament=settings.tournament,
+            token_budget=0, latency_budget=15, blind=settings.blind, unseen=False,
+            security_audit=settings.security_audit, minimum_confidence=settings.minimum_confidence, extra_cases=(),
+        )
+    except Exception:
+        shutil.rmtree(root, ignore_errors=True)
+        reviewer.BUILD_SLOT.release()
+        raise
+    future.add_done_callback(lambda _: reviewer.BUILD_SLOT.release())
+    return state
 
 
 @app.post("/api/runs", status_code=202)
@@ -415,15 +492,13 @@ async def launch(
         shutil.rmtree(root)
         raise
     (root / "brief.txt").write_text(brief + "\n", encoding="utf-8")
-    meta = {"id": run_id, "workspace": principal.workspace, "owner": principal.name, "status": "queued", "stage": "intake", "detail": "Waiting for the factory",
-            "name": DEMOS[demo]["name"] if demo else "Custom agent", "created": now(), "demo": False}
-    with LOCK:
-        JOBS[run_id] = {"meta": meta, "event": threading.Event(), "review_submission": {}}
-        write_json(root / "status.json", meta)
-        initial = dict(meta)
-    QUEUE.submit(manage_run, run_id, brief, iterations, model, checkpoint, previous,
-                 manual, tournament, token_budget, latency_budget, blind, unseen_corpus, security_audit,
-                 minimum_confidence, extra_cases)
+    initial, _ = enqueue_run(
+        run_id, DEMOS[demo]["name"] if demo else "Custom agent", principal,
+        brief=brief, iterations=iterations, with_model=model, checkpoint=checkpoint,
+        previous=previous, manual=manual, tournament=tournament, token_budget=token_budget,
+        latency_budget=latency_budget, blind=blind, unseen=unseen_corpus, security_audit=security_audit,
+        minimum_confidence=minimum_confidence, extra_cases=extra_cases,
+    )
     return initial
 
 

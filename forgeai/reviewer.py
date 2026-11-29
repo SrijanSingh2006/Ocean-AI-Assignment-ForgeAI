@@ -1,4 +1,4 @@
-"""Public sample access. Owner workspaces and mutations stay behind authentication."""
+"""Access controls for public fictional samples."""
 
 from threading import BoundedSemaphore
 
@@ -6,6 +6,8 @@ from .privacy import Principal
 
 
 CHAT_SLOTS = BoundedSemaphore(3)
+BUILD_SLOT = BoundedSemaphore(1)
+BUILD_LIMIT = 8
 
 
 def principal(demos):
@@ -14,7 +16,7 @@ def principal(demos):
 
 def permits(method, path, run_match, demos):
     if method == "POST":
-        return path == "/api/chat"
+        return path in {"/api/chat", "/api/sample-builds"}
     if method not in {"GET", "HEAD"}:
         return False
     if not path.startswith("/api/"):

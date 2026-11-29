@@ -82,12 +82,12 @@ function toast(message) {
 const isAdmin = () => state.session?.role === "admin";
 const isStaff = () => isAdmin() || state.session?.role === "reviewer";
 const visibleNav = () => navItems.filter(([key]) =>
-  (key === "build" ? isAdmin() : ["dashboard", "history"].includes(key) ? isStaff() : state.session?.authenticated));
+  (key === "build" ? isAdmin() || state.session?.review_demo : ["dashboard", "history"].includes(key) ? isStaff() : state.session?.authenticated));
 
 function runtimeStatus() {
   if (state.session?.authenticated === false) return ["Workspace", "Sign in to continue", false];
   if (state.workspace.model_online === undefined) return ["Workspace", "Checking connection…", false];
-  if (state.session?.review_demo) return ["Reviewer demo", "Cited sample answers", true];
+  if (state.session?.review_demo) return ["Reviewer demo", "Sample builds and cited chat", true];
   if (state.workspace.model_online) return ["Model connected", state.workspace.model, true];
   return ["Document mode", "Model service unavailable", false];
 }
@@ -136,11 +136,12 @@ function demoCards() {
 }
 
 function buildScreen() {
+  const sampleOnly = state.session?.review_demo;
   return `<div class="screen">
     <section class="hero">
       <div class="hero-copy">
         <h1>Build a <span>grounded agent.</span></h1>
-        <p>Turn a brief and a document set into a tested agent with verifiable answers.</p>
+        <p>${sampleOnly ? "Build and evaluate an agent using a bundled sample project." : "Turn a brief and a document set into a tested agent with verifiable answers."}</p>
       </div>
     </section>
     ${pipeline(state.active)}
@@ -149,25 +150,26 @@ function buildScreen() {
       ${esc(state.active.detail)} <a class="btn ghost small" href="#run/${esc(state.active.id)}">Open current run</a></div>` : ""}
     <div class="workspace-grid">
       <form id="build-form" class="card build-card">
-        ${section("clipboard", "Define your agent", "Describe what the agent should do and supply its reference files.")}
+        ${section("clipboard", sampleOnly ? "Build a sample agent" : "Define your agent", sampleOnly ? "Load a project to see its brief and source files." : "Describe what the agent should do and supply its reference files.")}
         <div class="field">
           <label for="brief">Agent brief <span class="required">*</span></label>
-          <textarea required id="brief" maxlength="4000" rows="4" placeholder="I need an assistant that answers questions about…">${esc(state.brief)}</textarea>
-          <div class="field-meta"><span>Include the audience, scope, tone, and topics to refuse.</span><span id="brief-count">${state.brief.length.toLocaleString()} / 4,000</span></div>
+          <textarea ${sampleOnly ? "readonly" : "required"} id="brief" maxlength="4000" rows="4" placeholder="${sampleOnly ? "Load a sample project to view its brief." : "I need an assistant that answers questions about…"}">${esc(state.brief)}</textarea>
+          ${sampleOnly ? "" : `<div class="field-meta"><span>Include the audience, scope, tone, and topics to refuse.</span><span id="brief-count">${state.brief.length.toLocaleString()} / 4,000</span></div>`}
         </div>
         <div class="field">
           <label for="files">Source documents <span class="required">*</span></label>
+          ${sampleOnly ? '<p class="muted">For your own brief, uploads, and requirements approval, run the <a href="/project-download">Studio project locally</a>.</p>' : `
           <input type="file" id="files" accept=".pdf,.csv,.md,.txt,.docx${state.workspace.ocr_enabled ? ",.png,.jpg,.jpeg" : ""}" multiple hidden>
           <button class="drop-zone" id="drop-zone" data-action="browse" type="button" style="width:100%">
             <span class="section-icon">${icon("upload")}</span><span><strong>Drop files here or <span class="browse">browse files</span></strong>
             <p>PDF, CSV, Markdown, TXT, DOCX${state.workspace.ocr_enabled ? ", PNG, JPEG" : ""} · Up to 10 MB each</p></span>
-          </button>
+          </button>`}
           <div id="file-list" class="file-list">${fileChips()}</div>
         </div>
         <div class="info bad" id="form-error" role="alert" hidden></div>
         <div class="actions build-actions">
           <button class="btn ghost" type="button" data-action="demo" data-value="people-ops">${icon("flask")} Try a demo</button>
-          <button class="btn primary" type="submit" ${state.pending ? "disabled" : ""}>${state.pending ? '<span class="spinner"></span> Starting' : `${icon("sparkles")} Build agent`}</button>
+          <button class="btn primary" type="submit" ${state.pending ? "disabled" : ""}>${state.pending ? '<span class="spinner"></span> Starting' : `${icon("sparkles")} ${sampleOnly ? "Build sample agent" : "Build agent"}`}</button>
         </div>
       </form>
       <aside class="rail" aria-label="Build configuration">
@@ -176,19 +178,19 @@ function buildScreen() {
           <div class="settings">
             <label for="iterations">Repair iterations</label>
             <select id="iterations">${[0, 1, 2, 3].map((count) => `<option value="${count}" ${state.iterations === count ? "selected" : ""}>${count === 0 ? "Baseline only" : `Up to ${count} ${count === 1 ? "iteration" : "iterations"}`}</option>`).join("")}</select>
-            <label class="switch-row"><input id="model" type="checkbox" ${state.model ? "checked" : ""}><span>Use local model<small>Assist with drafting and evaluation.</small></span></label>
-            <label class="switch-row"><input id="checkpoint" type="checkbox" ${state.checkpoint ? "checked" : ""}><span>Review requirements<small>Pause for your input before generation.</small></span></label>
+            ${sampleOnly ? "" : `<label class="switch-row"><input id="model" type="checkbox" ${state.model ? "checked" : ""}><span>Use local model<small>Assist with drafting and evaluation.</small></span></label>
+            <label class="switch-row"><input id="checkpoint" type="checkbox" ${state.checkpoint ? "checked" : ""}><span>Review requirements<small>Pause for your input before generation.</small></span></label>`}
             <label class="switch-row"><input id="tournament" type="checkbox" ${state.tournament ? "checked" : ""}><span>Prompt tournament<small>Compare three prompts on the same evaluation suite.</small></span></label>
             <details class="settings-details evidence-settings" ${state.blind || state.security_audit || Number(state.minimum_confidence) ? "open" : ""}>
               <summary>Evaluation and evidence</summary>
               <label class="switch-row"><input id="blind" type="checkbox" ${state.blind ? "checked" : ""}><span>Blind evaluation<small>Score held-out questions after optimization.</small></span></label>
-              ${state.demo ? "" : `<label class="switch-row"><input id="unseen_corpus" type="checkbox" ${state.unseen_corpus ? "checked" : ""}><span>New corpus<small>Mark these uploads as a collection you have held back.</small></span></label>`}
+              ${sampleOnly || state.demo ? "" : `<label class="switch-row"><input id="unseen_corpus" type="checkbox" ${state.unseen_corpus ? "checked" : ""}><span>New corpus<small>Mark these uploads as a collection you have held back.</small></span></label>`}
               <label class="switch-row"><input id="security_audit" type="checkbox" ${state.security_audit ? "checked" : ""}><span>Security conformance<small>Check source and tool boundaries.</small></span></label>
               <label for="minimum_confidence">Minimum evidence score</label>
               <input id="minimum_confidence" form="build-form" type="number" required min="0" max="1" step=".01" value="${esc(state.minimum_confidence)}">
               <p class="muted">The agent declines to answer below this heuristic threshold. Zero disables the threshold.</p>
             </details>
-            <details class="settings-details">
+            ${sampleOnly ? '<p class="muted">Sample builds use document mode and a 15-second active build budget.</p>' : `<details class="settings-details">
               <summary>Build budgets</summary>
               <div class="budget-fields">
                 <div><label for="token_budget">Model tokens</label>
@@ -197,8 +199,8 @@ function buildScreen() {
                   <input id="latency_budget" form="build-form" type="number" required min="1" max="600" step="1" value="${esc(state.latency_budget)}"></div>
               </div>
               <p class="muted">Review time is excluded. A repair with no score gain ends the loop.</p>
-            </details>
-            ${state.regression ? `<div class="info">Regression suite selected. <button type="button" class="btn ghost small" data-action="clear-regression">Remove</button></div>` : ""}
+            </details>`}
+            ${state.regression && (!sampleOnly || state.demo === "people-ops-revised") ? `<div class="info">Regression suite selected.${sampleOnly ? "" : ' <button type="button" class="btn ghost small" data-action="clear-regression">Remove</button>'}</div>` : ""}
           </div>
         </div>
         <div class="card rail-card">${section("flask", "Sample projects", "Load a brief and its sample sources.")}
@@ -364,6 +366,8 @@ function resultContent(run) {
       <div class="actions" style="margin-top:11px">${download("report.md", "Quality report")} ${download("scorecards.json", "Scorecards")}
       ${isAdmin() ? `<button class="btn small" data-action="regression">${icon("history")} Set as regression baseline</button>` : ""}</div>
     </section>
+    ${result.security ? `<section class="card sheet">${section("target", "Security conformance", `${result.security.passed}/${result.security.total} checks passed.`)}
+      ${download("security.json", "Security report")}</section>` : ""}
     ${result.regression ? `<section class="card sheet">${section("history", "Regression results", `${result.regression.scorecard.passed}/${result.regression.scorecard.total} cases from the prior run passed.`)}
       ${result.regression.prior_results_available ? `<div class="info">Newly failing · ${esc(result.regression.changes.lost.join(", ") || "None")}
         <br>Newly passing · ${esc(result.regression.changes.gained.join(", ") || "None")}</div>` : ""}
@@ -381,7 +385,7 @@ function runScreen(run) {
     if (result.language_evaluation) tabs.push(["languages", "Language evaluation"]);
     if (!state.session?.review_demo) tabs.push(["engineering", "Engineering lab"]);
     if (result.tournament || result.manual_baseline) tabs.splice(2, 0, ["comparisons", "Comparisons"]);
-    return `<div class="screen"><div class="page-heading"><div><h1>${esc(run.name)}</h1><p>Factory report · ${run.demo ? "Recorded demonstration" : "Workspace build"}</p></div>
+    return `<div class="screen"><div class="page-heading"><div><h1>${esc(run.name)}</h1><p>Factory report · ${run.demo ? "Recorded demonstration" : state.session?.review_demo ? "Fresh sample build" : "Workspace build"}</p></div>
         <div class="actions"><a class="btn" href="#chat/${esc(run.id)}">${icon("message")} Open chat</a>
           <a class="btn primary" href="/api/runs/${esc(run.id)}/${state.session?.review_demo ? "deployment" : "download"}">${icon("download")} ${state.session?.review_demo ? "Export agent" : "Export run"}</a></div></div>
       <div class="panel-grid">
@@ -585,7 +589,8 @@ async function build() {
   if (state.pending) return;
   const errorNode = $("form-error");
   if (!state.brief.trim() || (!state.files.length && !state.demo)) {
-    errorNode.textContent = !state.brief.trim() ? "Enter an agent brief." : "Add at least one source document.";
+    errorNode.textContent = state.session?.review_demo ? "Load a sample project to start a build."
+      : !state.brief.trim() ? "Enter an agent brief." : "Add at least one source document.";
     errorNode.hidden = false;
     return;
   }
@@ -597,7 +602,12 @@ async function build() {
   state.pending = true;
   render();
   try {
-    const run = await api("/api/runs", { method: "POST", body: form });
+    const run = session.review_demo
+      ? await api("/api/sample-builds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          demo: state.demo, iterations: state.iterations, tournament: state.tournament, blind: state.blind,
+          security_audit: state.security_audit, minimum_confidence: Number(state.minimum_confidence),
+        }) })
+      : await api("/api/runs", { method: "POST", body: form });
     if (session !== state.session) return;
     state.active = run;
     window.location.hash = `#run/${run.id}`;
@@ -716,13 +726,17 @@ document.addEventListener("click", async (event) => {
     $("file-list").innerHTML = fileChips();
   } else if (action === "clear-demo") {
     state.demo = "";
+    if (state.session?.review_demo) {
+      state.brief = "";
+      state.regression = "";
+    }
     render();
   } else if (action === "demo") {
     const item = state.workspace.demos.find((demo) => demo.id === value);
     if (!item) return;
     state.demo = item.id;
     state.unseen_corpus = false;
-    if (item.regression) state.regression = item.regression;
+    if (state.session?.review_demo || item.regression) state.regression = item.regression || "";
     state.brief = item.brief;
     state.files = state.files.filter((file) => !item.files.includes(file.name));
     render();

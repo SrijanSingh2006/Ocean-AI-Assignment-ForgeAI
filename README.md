@@ -8,9 +8,9 @@ ForgeAI turns a short brief and a document collection into a runnable, tested qu
 
 ## Review the live app
 
-The Render link opens the reviewer dashboard without sign-in. Its totals and scores come from the recorded evaluations of the four sample agents. Select **Open run** to inspect a sample, then use **Open chat** to ask a question and expand its original citation. **Export agent** downloads the selected agent and its sources. **Run history** lists the runs separately.
+The Render link opens the reviewer dashboard without sign-in. Its totals and scores come from the recorded evaluations of the four sample agents. Choose **Agent factory**, load a bundled project, and select **Build sample agent** to run the factory on its fictional sources. **Run history** lists recent sample builds alongside the recorded runs. From a report, **Open chat** lets you ask a question and inspect its original citation, and **Export agent** downloads the agent and its sources.
 
-For uploads, new builds, approvals and release management, run Studio locally or use an authenticated owner deployment. Model-assisted builds and broader translation coverage use configured model endpoints. Live weather requires a network-enabled workspace. [Deployment profiles](docs/deployment.md)
+For custom briefs, uploads, approvals and release management, run Studio locally or use an authenticated owner deployment. Model-assisted builds and broader translation coverage use configured model endpoints. Live weather requires a network-enabled workspace. [Deployment profiles](docs/deployment.md)
 
 ## Problem and approach
 

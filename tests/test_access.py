@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
 
@@ -61,7 +62,7 @@ class ReviewerDemoTests(unittest.TestCase):
             self.assertEqual(dashboard["average_score"], round(sum(run["scorecard"]["score"] for run in runs) / len(runs), 1))
             self.assertEqual(dashboard["grounding_rate"], round(sum(case["checks"]["grounded"] for case in cases) / len(cases), 3))
 
-    def test_public_sample_access_is_read_only_and_does_not_store_questions(self):
+    def test_public_chat_does_not_store_questions_or_allow_owner_writes(self):
         with TemporaryDirectory() as folder, patch.object(web, "REVIEW_DEMO", True), patch.object(web, "RUNS", Path(folder)):
             with TestClient(web.app) as client:
                 self.assertTrue(client.get("/api/session").json()["review_demo"])
@@ -87,3 +88,33 @@ class ReviewerDemoTests(unittest.TestCase):
                 self.assertEqual(response["status"], "error")
                 self.assertEqual(response["answer"], weather["description"])
                 self.assertFalse(list(Path(folder).iterdir()))
+
+    def test_public_factory_builds_a_bundled_agent_and_restricts_inputs(self):
+        with TemporaryDirectory() as folder, patch.object(web, "REVIEW_DEMO", True), patch.object(web, "RUNS", Path(folder)):
+            with TestClient(web.app) as client:
+                self.assertEqual(client.post("/api/sample-builds", json={"demo": "custom"}).status_code, 422)
+                self.assertEqual(client.post("/api/sample-builds", json={"demo": "people-ops", "brief": "Custom"}).status_code, 422)
+                run = client.post("/api/sample-builds", json={
+                    "demo": "people-ops", "blind": True, "security_audit": True,
+                })
+                self.assertEqual(run.status_code, 202)
+                run_id = run.json()["id"]
+                deadline = monotonic() + 10
+                while monotonic() < deadline:
+                    state = client.get(f"/api/runs/{run_id}").json()
+                    if state["status"] not in {"queued", "running"}:
+                        break
+                    sleep(0.05)
+                self.assertEqual(state["status"], "complete", state)
+                self.assertIn("blind", state["result"])
+                self.assertIn("security", state["result"])
+                self.assertTrue((Path(folder) / ".reviewer-samples" / run_id / "status.json").is_file())
+                self.assertNotIn(run_id, [row["id"] for row in client.get("/api/dashboard").json()["recent"]])
+                self.assertIn(run_id, [row["id"] for row in client.get("/api/runs").json()])
+                self.assertEqual(client.get(f"/api/runs/{run_id}/deployment").status_code, 200)
+                self.assertEqual(client.post(f"/api/runs/{run_id}/approve", json={}).status_code, 403)
+                reply = client.post("/api/chat", json={
+                    "run_id": run_id, "question": "What does the policy say about annual leave?",
+                })
+                self.assertEqual(reply.status_code, 200)
+                self.assertIn("22 paid annual leave days", reply.json()["answer"])
